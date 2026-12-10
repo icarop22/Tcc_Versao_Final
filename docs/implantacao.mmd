@@ -1,0 +1,11 @@
+flowchart TB
+  subgraph rede_claude [rede claude]
+    wc[web-claude :8081] --> ac[api-claude] --> vc[(volume dados_claude)]
+  end
+  subgraph rede_gemini [rede gemini]
+    wg[web-gemini :8082] --> ag[api-gemini] --> vg[(volume dados_gemini)]
+  end
+  subgraph rede_qualidade [rede qualidade]
+    p[painel :8080] --> s[sonarqube :9000] --> vs[(volumes sonar)]
+    p --> vp[(volume dados_painel)]
+  end

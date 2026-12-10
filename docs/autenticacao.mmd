@@ -1,0 +1,14 @@
+sequenceDiagram
+  actor U as Usuário
+  participant W as Frontend
+  participant A as API
+  participant D as SQLite
+  U->>W: e-mail e senha
+  W->>A: POST /auth/login
+  A->>D: confere hash da senha
+  A-->>W: token (60 min) e perfil
+  W->>A: requisição com Bearer
+  A->>D: valida token e perfil
+  A-->>W: 200, 401 ou 403
+  W->>A: POST /auth/logout
+  A->>D: remove o token

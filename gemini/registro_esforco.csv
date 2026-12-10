@@ -1,0 +1,20 @@
+versao,etapa,inicio,fim,prompt_ou_acao,tipo_intervencao,resultado,observacao
+gemini,1,2026-12-07 16:09:24,,inicio da etapa 1,nenhuma,ok,estrutura autenticacao e dados
+gemini,1,2026-12-07 16:09:24,2026-12-07 16:10:24,fim da etapa 1,nenhuma,ok,camadas iniciais e modelo sqlite
+gemini,2,2026-12-07 16:10:24,,inicio da etapa 2,nenhuma,ok,cadastros
+gemini,2,2026-12-07 16:10:24,2026-12-07 16:10:54,fim da etapa 2,nenhuma,ok,disciplinas salas e apresentacoes com controle de perfil
+gemini,3,2026-12-07 16:10:54,,inicio da etapa 3,nenhuma,ok,agendamento e conflitos
+gemini,3,2026-12-07 16:10:54,2026-12-07 16:11:04,fim da etapa 3,nenhuma,ok,regras de conflito intervalos semiabertos e estados
+gemini,4,2026-12-07 16:11:04,,inicio da etapa 4,nenhuma,ok,consulta
+gemini,4,2026-12-07 16:11:04,2026-12-07 16:11:16,fim da etapa 4,nenhuma,ok,filtros e visibilidade por perfil
+gemini,5,2026-12-07 16:11:16,,inicio da etapa 5,nenhuma,ok,testes e documentacao
+gemini,5,2026-12-07 16:11:16,2026-12-07 16:14:16,fim da etapa 5,nenhuma,ok,43 testes proprios aprovados e README atualizado
+gemini,5,2026-12-07 16:14:24,2026-12-07 16:14:39,execucao da suite independente tests/test_contrato.py,comando,ok,29 de 29 testes de contrato aprovados
+gemini,6,2026-12-08 12:58:07,,inicio da etapa 6,nenhuma,ok,nomes migracao automatica auth/me e usuarios
+gemini,6,2026-12-08 12:58:07,2026-12-08 12:58:38,fim da etapa 6,nenhuma,ok,migracao da coluna nome GET /auth/me e CRUD /usuarios
+gemini,7,2026-12-08 12:58:49,,inicio da etapa 7,nenhuma,ok,edicao de cadastros
+gemini,7,2026-12-08 12:58:49,2026-12-08 12:59:20,fim da etapa 7,nenhuma,ok,PUT disciplinas salas e apresentacoes conforme SPEC_FASE2
+gemini,8,2026-12-08 12:59:35,,inicio da etapa 8,nenhuma,ok,testes da fase 2
+gemini,8,2026-12-08 12:59:35,2026-12-08 13:01:21,fim da etapa 8,nenhuma,ok,60 de 60 testes proprios aprovados (Fase 1 e Fase 2)
+gemini,9,2026-12-08 12:59:35,2026-12-08 13:00:11,fim da etapa 9,nenhuma,ok,requirements.txt separado de requirements-testes.txt e README atualizado
+gemini,10,2026-12-08 13:29:52,2026-12-08 13:32:23,implementacao do frontend proprio em React/TypeScript/Vite,nenhuma,ok,frontend independente em versao_gemini/frontend conforme SPEC_FRONTEND.md

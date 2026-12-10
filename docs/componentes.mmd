@@ -1,0 +1,7 @@
+flowchart LR
+  N((Navegador))
+  N --> WC[web-claude<br/>React + Nginx] --> AC[api-claude<br/>rotas, serviços, repositórios] --> DC[(SQLite Claude)]
+  N --> WG[web-gemini<br/>React + Nginx] --> AG[api-gemini<br/>rotas, serviços, repositórios] --> DG[(SQLite Gemini)]
+  N --> P[painel<br/>comparação e relatórios] --> S[SonarQube]
+  P --> H[(SQLite histórico)]
+  SC[scanner e testes] --> S

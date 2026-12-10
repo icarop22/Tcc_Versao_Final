@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel de qualidade — Claude × Gemini</title>
+<style>
+  body { margin:0; font-family:system-ui,'Segoe UI',sans-serif; background:#f6f7f9; color:#17202c; }
+  main { max-width:960px; margin:0 auto; padding:24px; }
+  h1 { font-size:1.5rem; } h2 { font-size:1.125rem; margin-top:32px; }
+  .barra { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  a, button { font:inherit; color:#17202c; padding:8px 12px; border:1px solid #b9c0ca; border-radius:6px; background:#fff; text-decoration:none; cursor:pointer; }
+  button[aria-pressed=true] { background:#17202c; color:#fff; }
+  .rolagem { overflow-x:auto; background:#fff; border:1px solid #dde1e7; border-radius:8px; }
+  table { width:100%; border-collapse:collapse; font-size:.875rem; }
+  th, td { text-align:left; padding:10px 12px; border-bottom:1px solid #dde1e7; }
+  .trilho { height:8px; margin-top:4px; background:#eef0f3; border-radius:4px; }
+  .trilho i { display:block; height:8px; border-radius:4px; }
+  .claude i { background:#b45309; } .gemini i { background:#1d4ed8; }
+  th a { border:0; padding:0; text-decoration:underline; background:none; }
+  .nota { color:#5b6675; font-size:.875rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Painel de qualidade — Claude × Gemini</h1>
+  <p class="nota">Backend (Python/FastAPI) e Frontend (React/TypeScript) das duas versões, medidos de forma independente pelo SonarQube.</p>
+  <div class="barra">
+    <button id="coletar">Atualizar do SonarQube</button>
+    <a href="/relatorio/comparativo.pdf">Baixar comparativo (PDF)</a>
+    <a href="/relatorio/comparativo.csv">Baixar comparativo (CSV)</a>
+    <a href="/relatorio/claude.pdf">Relatório Claude (PDF)</a>
+    <a href="/relatorio/gemini.pdf">Relatório Gemini (PDF)</a>
+    <a href="/relatorio/graficos.zip">Gráficos (SVG, .zip)</a>
+    <a href="/relatorio/glossario.md">Glossário (.md)</a>
+    <a id="sonar" target="_blank">Abrir SonarQube</a>
+  </div>
+  <p id="aviso" role="status" class="nota"></p>
+  <h2>Comparação</h2>
+  <div class="barra" id="escopos"></div>
+  <div class="rolagem"><table id="comparacao"></table></div>
+  <p class="nota">Os valores são descritivos: nenhuma métrica aponta uma versão como melhor. As barras mostram a proporção entre as duas versões na mesma linha.</p>
+  <h2>Como ler os indicadores</h2>
+  <div id="glossario"></div>
+  <h2>Problemas em aberto</h2>
+  <div class="rolagem"><table id="problemas"></table></div>
+  <h2>Histórico de execuções</h2>
+  <div class="rolagem"><table id="historico"></table></div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id)
+const NOMES = { claude: 'Claude', gemini: 'Gemini' }
+const ENDERECOS = { claude: 8081, gemini: 8082 }
+let dados, escopo = 'geral'
+
+const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+function formatar(chave, v) {
+  if (v == null) return '—'
+  if (chave === 'alert_status') return { OK: 'Aprovado', ERROR: 'Reprovado' }[v] ?? v
+  if (chave.endsWith('_rating')) return 'ABCDE'[Number(v) - 1]
+  return String(v).replace('.', ',')
+}
+function medidas(versao) {
+  const u = dados.historico[versao][0]
+  return (escopo === 'geral' ? u?.medidas : u?.camadas[escopo]) ?? {}
+}
+function desenhar() {
+  const rotuloEscopo = (c) => ({ geral: 'Geral (Back + Front)', app: 'Backend (app)', 'frontend/src': 'Frontend (frontend/src)' }[c] ?? c)
+  const camadas = [...new Set(Object.values(dados.historico).flatMap((h) => Object.keys(h[0]?.camadas ?? {})))].sort()
+  $('escopos').innerHTML = ['geral', ...camadas]
+    .map((c) => `<button data-escopo="${c}" aria-pressed="${c === escopo}">${rotuloEscopo(c)}</button>`).join('')
+
+  const linhas = Object.entries(dados.metricas).map(([chave, info]) => {
+    const v = { claude: medidas('claude')[chave], gemini: medidas('gemini')[chave] }
+    if (v.claude == null && v.gemini == null) return ''
+    const numerica = chave !== 'alert_status' && !chave.endsWith('_rating')
+    const maximo = Math.max(Number(v.claude) || 0, Number(v.gemini) || 0, 1)
+    const celula = (eu) => {
+      const barra = numerica && v[eu] != null ? `<div class="trilho ${eu}"><i style="width:${(100 * Number(v[eu])) / maximo}%"></i></div>` : ''
+      return `<td>${esc(formatar(chave, v[eu]))}${barra}</td>`
+    }
+    return `<tr><th scope="row">${info.rotulo}</th>${celula('claude')}${celula('gemini')}</tr>`
+  }).join('')
+  const testes = (versao) => {
+    const t = dados.historico[versao][0]?.testes
+    return t ? `${t.aprovados}/${t.total}` : '—'
+  }
+  $('comparacao').innerHTML = linhas
+    ? `<tr><th>Métrica</th>${Object.keys(NOMES).map((v) => `<th><a href="http://${location.hostname}:${ENDERECOS[v]}">${NOMES[v]}</a></th>`).join('')}</tr>${linhas}` +
+      (escopo === 'geral' ? `<tr><th scope="row">Testes independentes aprovados</th><td>${testes('claude')}</td><td>${testes('gemini')}</td></tr>` : '')
+    : '<tr><td>Nenhuma análise ainda. Rode analisar.ps1 e clique em "Atualizar do SonarQube".</td></tr>'
+
+  const problemas = Object.keys(NOMES).flatMap((v) => (dados.historico[v][0]?.problemas ?? []).map((p) => ({ ...p, v })))
+  $('problemas').innerHTML = problemas.length
+    ? '<tr><th>Versão</th><th>Tipo</th><th>Severidade</th><th>Arquivo</th><th>Mensagem</th></tr>' + problemas.map((p) =>
+        `<tr><td>${NOMES[p.v]}</td><td>${esc(p.tipo)}</td><td>${esc(p.severidade)}</td><td>${esc(p.arquivo)}:${p.linha ?? ''}</td><td>${esc(p.mensagem)}</td></tr>`).join('')
+    : '<tr><td>Nenhum problema coletado.</td></tr>'
+
+  const hist = Object.keys(NOMES).flatMap((v) => dados.historico[v].map((h) => ({ ...h, v }))).sort((a, b) => b.id - a.id)
+  $('historico').innerHTML = '<tr><th>Data</th><th>Execução</th><th>Versão</th><th>Código</th><th>Bugs</th><th>Smells</th><th>Cobertura</th></tr>' +
+    hist.map((h) => `<tr><td>${h.data}</td><td>${esc(h.execucao ?? '—')}</td><td>${NOMES[h.v]}</td><td>${esc(h.codigo ?? '—')}</td>` +
+      `<td>${formatar('bugs', h.medidas.bugs)}</td><td>${formatar('code_smells', h.medidas.code_smells)}</td><td>${formatar('coverage', h.medidas.coverage)}</td></tr>`).join('')
+}
+async function carregar() {
+  dados = await (await fetch('/api/dados')).json()
+  $('glossario').innerHTML = dados.glossario.map((g) => `<details><summary>${esc(g.grupo)}</summary>` +
+    g.itens.map((i) => `<p><strong>${esc(i.titulo)}.</strong> ${esc(i.texto)}</p>`).join('') + '</details>').join('')
+  desenhar()
+}
+$('escopos').onclick = (e) => { if (e.target.dataset.escopo) { escopo = e.target.dataset.escopo; desenhar() } }
+$('coletar').onclick = async () => {
+  $('aviso').textContent = 'Lendo o SonarQube…'
+  const r = await fetch('/api/coletar', { method: 'POST' })
+  const corpo = await r.json()
+  $('aviso').textContent = r.ok ? Object.entries(corpo).map(([v, s]) => `${NOMES[v]}: ${s}`).join(' · ') : corpo.detail
+  await carregar()
+}
+$('sonar').href = `http://${location.hostname}:9000`
+carregar()
+</script>
+</body>
+</html>

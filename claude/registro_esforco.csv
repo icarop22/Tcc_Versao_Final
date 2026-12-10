@@ -1,0 +1,14 @@
+versao,etapa,inicio,fim,prompt_ou_acao,tipo_intervencao,resultado,observacao
+claude,1,2026-12-06 21:18:33,,inicio da etapa 1,nenhuma,ok,estrutura autenticacao e dados
+claude,1,2026-12-06 21:18:33,2026-12-06 21:19:44,fim da etapa 1,nenhuma,ok,verificacao de login e logout
+claude,2,2026-12-06 21:19:45,,inicio da etapa 2,nenhuma,ok,cadastros
+claude,2,2026-12-06 21:19:45,2026-12-06 21:20:13,fim da etapa 2,nenhuma,ok,verificacao de cadastros e acesso por perfil
+claude,3,2026-12-06 21:20:14,,inicio da etapa 3,nenhuma,ok,agendamento e conflitos
+claude,3,2026-12-06 21:20:14,2026-12-06 21:20:32,fim da etapa 3,nenhuma,ok,verificacao de conflitos e estados
+claude,4,2026-12-06 21:20:32,,inicio da etapa 4,nenhuma,ok,consulta
+claude,4,2026-12-06 21:20:32,2026-12-06 21:21:25,fim da etapa 4,nenhuma,ok,verificacao de filtros e visibilidade
+claude,5,2026-12-06 21:21:26,,inicio da etapa 5,nenhuma,ok,testes e documentacao
+claude,5,2026-12-06 21:21:26,2026-12-06 21:22:19,fim da etapa 5,nenhuma,ok,89 testes proprios aprovados
+claude,5,2026-12-06 21:33:48,2026-12-06 21:35:00,excluir arquivos preexistentes de outra tentativa e retestar,comando,ok,pedido do usuario; ambiente virtual recriado
+claude,6-9,2026-12-08,2026-12-08,fase 2 (SPEC_FASE2) em sessao unica,nenhuma,ok,"modelo Claude Sonnet 5.5; as quatro etapas nao foram enviadas como prompts separados; 101 testes proprios e 29/29 independentes"
+claude,10,2026-12-08,2026-12-08,ajuste do frontend existente ao SPEC_FRONTEND.md,alteração,ok,"modelo Claude Sonnet 5.5; frontend criado antes da especificacao e alinhado a ela a pedido do autor"

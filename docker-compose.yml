@@ -1,0 +1,176 @@
+name: tcc-atualizado
+
+# Os dois lados usam exatamente a mesma definição (âncoras abaixo).
+x-api: &api
+  environment:
+    TCC_DB: /dados/tcc.db
+  restart: unless-stopped
+  healthcheck:
+    test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/openapi.json')"]
+    interval: 5s
+    timeout: 3s
+    retries: 20
+
+x-web: &web
+  restart: unless-stopped
+  healthcheck:
+    test: ["CMD", "wget", "-qO-", "http://127.0.0.1/config.json"]
+    interval: 5s
+    retries: 10
+
+x-testar: &testar
+  image: python:3.12-slim
+  profiles: [analise]
+  entrypoint: ["sh", "/testar.sh"]
+
+x-scanner: &scanner
+  image: sonarsource/sonar-scanner-cli
+  profiles: [analise]
+  networks: [qualidade]
+
+x-argumentos: &argumentos
+  - -Dsonar.sources=app,frontend/src
+  - -Dsonar.tests=tests_proprios
+  - -Dsonar.exclusions=**/node_modules/**,**/dist/**,**/.venv/**
+  - -Dsonar.python.version=3.12
+  - -Dsonar.python.coverage.reportPaths=.analise/coverage.xml
+  # Sem testes unitários de tela: cobertura medida só no backend, nas duas versões.
+  - -Dsonar.coverage.exclusions=frontend/**
+  - -Dsonar.projectVersion=${CODIGO:-manual}
+  - -Dsonar.working.directory=/tmp/scannerwork
+  - -Dsonar.scm.disabled=true
+  - -Dsonar.qualitygate.wait=true
+
+services:
+  api-claude:
+    <<: *api
+    build: { context: ./claude, dockerfile: ../infra/api.Dockerfile }
+    volumes: [dados_claude:/dados]
+    networks: [claude]
+
+  api-gemini:
+    <<: *api
+    build: { context: ./gemini, dockerfile: ../infra/api.Dockerfile }
+    volumes: [dados_gemini:/dados]
+    networks: [gemini]
+
+  web-claude:
+    <<: *web
+    build: ./claude/frontend
+    environment: { VERSAO: Claude, API_URL: "http://api-claude:8000" }
+    ports: ["127.0.0.1:8081:80"]
+    depends_on: { api-claude: { condition: service_healthy } }
+    networks: [claude]
+
+  web-gemini:
+    <<: *web
+    build: ./gemini/frontend
+    environment: { VERSAO: Gemini, API_URL: "http://api-gemini:8000" }
+    ports: ["127.0.0.1:8082:80"]
+    depends_on: { api-gemini: { condition: service_healthy } }
+    networks: [gemini]
+
+  # Roda uma vez a cada "up": cadastra os mesmos dados fictícios nos dois bancos, se estiverem vazios.
+  dados-demo:
+    image: mcr.microsoft.com/powershell:lts-ubuntu-22.04
+    command: ["pwsh", "-NoProfile", "-File", "/popular_demo.ps1"]
+    environment:
+      URL_CLAUDE: http://web-claude/api
+      URL_GEMINI: http://web-gemini/api
+    volumes: ["./popular_demo.ps1:/popular_demo.ps1:ro"]
+    depends_on:
+      web-claude: { condition: service_healthy }
+      web-gemini: { condition: service_healthy }
+    restart: "no"
+    networks: [claude, gemini]
+
+  sonarqube:
+    # Imagem fixada por digest (reprodutibilidade). Volumes novos: instância limpa, senha e token gerados pelo iniciar.ps1.
+    image: sonarqube@sha256:94ee8e7807f7eabc591eb00000a71d6d4e13327e631a3af0cd9b8abe2d3d6be6
+    environment:
+      SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true"
+    ports: ["127.0.0.1:9000:9000"]
+    volumes:
+      - sonar_data:/opt/sonarqube/data
+      - sonar_extensions:/opt/sonarqube/extensions
+      - sonar_logs:/opt/sonarqube/logs
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://127.0.0.1:9000/api/system/status | grep -q '\"UP\"'"]
+      interval: 10s
+      retries: 40
+      start_period: 60s
+    stop_grace_period: 60s
+    restart: unless-stopped
+    networks: [qualidade]
+
+  painel:
+    build: ./painel
+    environment:
+      SONAR_URL: http://sonarqube:9000
+      TZ: America/Sao_Paulo
+      SONAR_TOKEN: ${SONAR_TOKEN:-}
+    ports: ["127.0.0.1:8080:8000"]
+    volumes: [dados_painel:/dados]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/dados')"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+    networks: [qualidade]
+
+  testar-claude:
+    <<: *testar
+    volumes: ["./claude:/codigo", "./comum/tests:/suite:ro", "./infra/testar.sh:/testar.sh:ro"]
+
+  testar-gemini:
+    <<: *testar
+    volumes: ["./gemini:/codigo", "./comum/tests:/suite:ro", "./infra/testar.sh:/testar.sh:ro"]
+
+  scanner-claude:
+    <<: *scanner
+    volumes: ["./claude:/usr/src"]
+    command: *argumentos
+    environment:
+      SONAR_HOST_URL: http://sonarqube:9000
+      SONAR_TOKEN: ${SONAR_TOKEN:-}
+      SONAR_SCANNER_OPTS: -Dsonar.projectKey=TCC-CLAUDE
+
+  scanner-gemini:
+    <<: *scanner
+    volumes: ["./gemini:/usr/src"]
+    command: *argumentos
+    environment:
+      SONAR_HOST_URL: http://sonarqube:9000
+      SONAR_TOKEN: ${SONAR_TOKEN:-}
+      SONAR_SCANNER_OPTS: -Dsonar.projectKey=TCC-GEMINI
+
+  e2e:
+    image: mcr.microsoft.com/playwright:v1.55.0-noble
+    profiles: [e2e]
+    working_dir: /tmp/e2e
+    volumes: ["./e2e:/testes:ro"]
+    command: sh -c "cp /testes/* . && npm init -y >/dev/null && npm i -s @playwright/test@1.55.0 && npx playwright test"
+    networks: [claude, gemini, qualidade]
+
+  # Capturas de tela padronizadas das duas interfaces (mesmas telas, mesmos dados). Saída: ./evidencias/telas_*/
+  capturas:
+    image: mcr.microsoft.com/playwright:v1.55.0-noble
+    profiles: [capturas]
+    working_dir: /tmp/capturas
+    environment: { SAIDA: /saida }
+    volumes: ["./capturas:/testes:ro", "./evidencias:/saida"]
+    command: sh -c "cp /testes/* . && npm init -y >/dev/null && npm i -s @playwright/test@1.55.0 && npx playwright test"
+    networks: [claude, gemini]
+
+networks:
+  claude:
+  gemini:
+  qualidade:
+
+volumes:
+  dados_claude:
+  dados_gemini:
+  dados_painel:
+  sonar_data:
+  sonar_extensions:
+  sonar_logs:

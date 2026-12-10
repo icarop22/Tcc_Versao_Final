@@ -1,0 +1,131 @@
+{
+  "session_id": "fc53bd19-c034-415c-b920-e9b0c6b1229f",
+  "response": "A suíte de testes independente foi executada seguindo estritamente as etapas e restrições solicitadas.\n\n### Resultado:\n- **Testes aprovados:** 29\n- **Testes com falha:** 0\n- **Execuções necessárias:** 1",
+  "stats": {
+    "models": {
+      "gemini-3.5-flash-lite": {
+        "api": {
+          "totalRequests": 1,
+          "totalErrors": 0,
+          "totalLatencyMs": 3763,
+          "errorsByType": {}
+        },
+        "tokens": {
+          "input": 1384,
+          "prompt": 1384,
+          "candidates": 72,
+          "total": 2021,
+          "cached": 0,
+          "thoughts": 565,
+          "tool": 0
+        },
+        "roles": {
+          "utility_router": {
+            "totalRequests": 1,
+            "totalErrors": 0,
+            "totalLatencyMs": 3763,
+            "tokens": {
+              "input": 1384,
+              "prompt": 1384,
+              "candidates": 72,
+              "total": 2021,
+              "cached": 0,
+              "thoughts": 565,
+              "tool": 0
+            }
+          }
+        }
+      },
+      "gemini-3.8-flash": {
+        "api": {
+          "totalRequests": 16,
+          "totalErrors": 4,
+          "totalLatencyMs": 288173,
+          "errorsByType": {
+            "Error": 1,
+            "ApiError": 3
+          }
+        },
+        "tokens": {
+          "input": 38331,
+          "prompt": 181948,
+          "candidates": 1077,
+          "total": 186342,
+          "cached": 143617,
+          "thoughts": 3317,
+          "tool": 0
+        },
+        "roles": {
+          "main": {
+            "totalRequests": 16,
+            "totalErrors": 4,
+            "totalLatencyMs": 288173,
+            "tokens": {
+              "input": 38331,
+              "prompt": 181948,
+              "candidates": 1077,
+              "total": 186342,
+              "cached": 143617,
+              "thoughts": 3317,
+              "tool": 0
+            }
+          }
+        }
+      }
+    },
+    "tools": {
+      "totalCalls": 11,
+      "totalSuccess": 11,
+      "totalFail": 0,
+      "totalDurationMs": 26720,
+      "totalDecisions": {
+        "accept": 11,
+        "reject": 0,
+        "modify": 0,
+        "auto_accept": 0
+      },
+      "byName": {
+        "update_topic": {
+          "count": 2,
+          "success": 2,
+          "fail": 0,
+          "durationMs": 6,
+          "decisions": {
+            "accept": 2,
+            "reject": 0,
+            "modify": 0,
+            "auto_accept": 0
+          }
+        },
+        "read_file": {
+          "count": 3,
+          "success": 3,
+          "fail": 0,
+          "durationMs": 23,
+          "decisions": {
+            "accept": 3,
+            "reject": 0,
+            "modify": 0,
+            "auto_accept": 0
+          }
+        },
+        "run_shell_command": {
+          "count": 6,
+          "success": 6,
+          "fail": 0,
+          "durationMs": 26691,
+          "decisions": {
+            "accept": 6,
+            "reject": 0,
+            "modify": 0,
+            "auto_accept": 0
+          }
+        }
+      }
+    },
+    "files": {
+      "totalLinesAdded": 0,
+      "totalLinesRemoved": 0
+    }
+  }
+}
